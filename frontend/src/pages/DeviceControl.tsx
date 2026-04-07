@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { deviceService, type Device, type TelemetryData } from '../services/deviceService';
 import { useSocket } from '../hooks/useSocket';
+import { Thermometer, Wind, Gauge as GaugeIcon, Wifi, WifiOff, Lock, Unlock, ChevronDown } from 'lucide-react';
 
 export default function DeviceControl() {
   const [devices, setDevices] = useState<Device[]>([]);
@@ -21,7 +22,6 @@ export default function DeviceControl() {
     });
   }, []);
 
-  // Load telemetry when device changes
   useEffect(() => {
     if (selectedDevice) {
       deviceService.getLatestTelemetry(selectedDevice.id).then((data) => {
@@ -31,7 +31,6 @@ export default function DeviceControl() {
     }
   }, [selectedDevice]);
 
-  // Update from WebSocket
   useEffect(() => {
     if (lastTelemetry && selectedDevice && lastTelemetry.deviceId === selectedDevice.id) {
       setTelemetry((prev) => ({
@@ -53,7 +52,6 @@ export default function DeviceControl() {
     setSending(true);
     try {
       await deviceService.sendCommand(selectedDevice.id, commandType, payload);
-      // Refresh device data
       const updated = await deviceService.findOne(selectedDevice.id);
       setSelectedDevice(updated);
     } catch (err) {
@@ -74,8 +72,7 @@ export default function DeviceControl() {
   if (devices.length === 0) {
     return (
       <div className="empty-state">
-        <div className="empty-state-icon">🎛️</div>
-        <div className="empty-state-text">Nenhum dispositivo cadastrado</div>
+        <div className="empty-state-text">No devices provisioned</div>
       </div>
     );
   }
@@ -83,91 +80,104 @@ export default function DeviceControl() {
   return (
     <>
       <div className="page-header">
-        <div>
-          <h1>Controle de Dispositivo</h1>
-          <p className="page-header-sub">Leitura de sensores e envio de comandos</p>
+        <div className="flex-row" style={{ alignItems: 'center' }}>
+          <div className="page-header-section">
+            <h1>Device control</h1>
+            <p className="page-header-sub">Send commands &amp; read sensors</p>
+          </div>
+          <div style={{ position: 'relative' }}>
+            <select
+              className="form-input"
+              style={{ width: 220, appearance: 'none', paddingRight: 36 }}
+              value={selectedDevice?.id ?? ''}
+              onChange={(e) => {
+                const d = devices.find((d) => d.id === e.target.value);
+                if (d) setSelectedDevice(d);
+              }}
+            >
+              {devices.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} — {d.type}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16}
+              style={{
+                position: 'absolute', right: 12, top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--text-muted)',
+                pointerEvents: 'none',
+              }}
+            />
+          </div>
         </div>
-        <select
-          className="form-input form-select"
-          style={{ width: 240 }}
-          value={selectedDevice?.id ?? ''}
-          onChange={(e) => {
-            const d = devices.find((d) => d.id === e.target.value);
-            if (d) setSelectedDevice(d);
-          }}
-        >
-          {devices.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name} ({d.type})
-            </option>
-          ))}
-        </select>
       </div>
 
-      {/* Sensor readings */}
+      {/* Telemetry cards */}
       <div className="grid-dashboard" style={{ marginBottom: 32 }}>
         <div className="card">
-          <div className="card-header">
-            <span className="card-title">Temperatura</span>
-            <div className="card-icon temp">🌡️</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <Thermometer size={16} style={{ color: '#f87171' }} />
+            <span className="card-title">Temperature</span>
           </div>
           <div className="card-value">
             {telemetry?.temperature?.toFixed(1) ?? '--'}
-            <span className="card-unit">°C</span>
+            <span className="card-unit"> °C</span>
           </div>
         </div>
 
         <div className="card">
-          <div className="card-header">
-            <span className="card-title">Velocidade</span>
-            <div className="card-icon speed">⚡</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <Wind size={16} style={{ color: '#60a5fa' }} />
+            <span className="card-title">Speed</span>
           </div>
           <div className="card-value">
             {telemetry?.speed?.toFixed(0) ?? '--'}
-            <span className="card-unit">%</span>
+            <span className="card-unit"> %</span>
           </div>
         </div>
 
         <div className="card">
-          <div className="card-header">
-            <span className="card-title">Pressão</span>
-            <div className="card-icon pressure">🔧</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <GaugeIcon size={16} style={{ color: '#a78bfa' }} />
+            <span className="card-title">Pressure</span>
           </div>
           <div className="card-value">
             {telemetry?.pressure?.toFixed(1) ?? '--'}
-            <span className="card-unit">bar</span>
+            <span className="card-unit"> bar</span>
           </div>
         </div>
 
         <div className="card">
-          <div className="card-header">
-            <span className="card-title">Status ESP</span>
-            <div className="card-icon status">📟</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            {telemetry?.espStatus ? (
+              <Wifi size={16} style={{ color: '#4ade80' }} />
+            ) : (
+              <WifiOff size={16} style={{ color: '#52525b' }} />
+            )}
+            <span className="card-title">ESP Status</span>
           </div>
-          <div className="card-value" style={{ fontSize: '1.3rem' }}>
+          <div className="card-value" style={{ fontSize: '1.1rem' }}>
             <span className={`badge ${telemetry?.espStatus ? 'badge-online' : 'badge-offline'}`}>
               <span className="badge-dot" />
-              {telemetry?.espStatus ? 'ON' : 'OFF'}
+              {telemetry?.espStatus ? 'ONLINE' : 'OFFLINE'}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Control panel */}
+      {/* Controls */}
       <div className="control-panel">
-        {/* Lock control */}
+        {/* Lock */}
         <div className="control-section">
-          <div className="control-section-title">
-            🔐 Controle da Trava
-          </div>
+          <div className="control-section-title">Lock mechanism</div>
 
-          <div style={{ textAlign: 'center', marginBottom: 20 }}>
-            <span
-              className={`badge ${selectedDevice?.lockStatus ? 'badge-locked' : 'badge-unlocked'}`}
-              style={{ fontSize: '1rem', padding: '8px 20px' }}
-            >
-              {selectedDevice?.lockStatus ? '🔒 Travado' : '🔓 Destravado'}
-            </span>
+          <div style={{ textAlign: 'center', marginBottom: 24 }}>
+            <div className={`badge ${selectedDevice?.lockStatus ? 'badge-locked' : 'badge-unlocked'}`}
+              style={{ fontSize: '0.8rem', padding: '8px 20px' }}>
+              {selectedDevice?.lockStatus ? <Lock size={14} /> : <Unlock size={14} />}
+              {selectedDevice?.lockStatus ? 'Locked' : 'Unlocked'}
+            </div>
           </div>
 
           <div className="control-buttons">
@@ -176,23 +186,21 @@ export default function DeviceControl() {
               onClick={() => sendCommand('SET_LOCK', { lock: true })}
               disabled={sending}
             >
-              🔒 Bloquear
+              <Lock size={16} /> Lock
             </button>
             <button
               className={`control-btn unlock ${!selectedDevice?.lockStatus ? 'active' : ''}`}
               onClick={() => sendCommand('SET_LOCK', { lock: false })}
               disabled={sending}
             >
-              🔓 Liberar
+              <Unlock size={16} /> Unlock
             </button>
           </div>
         </div>
 
-        {/* Speed control */}
+        {/* Speed */}
         <div className="control-section">
-          <div className="control-section-title">
-            ⚡ Controle de Velocidade
-          </div>
+          <div className="control-section-title">Speed setpoint</div>
 
           <div className="speed-control">
             <div className="speed-display">
@@ -222,7 +230,7 @@ export default function DeviceControl() {
               onClick={() => sendCommand('SET_SPEED', { speed: speedValue })}
               disabled={sending}
             >
-              {sending ? 'Enviando...' : 'Aplicar Velocidade'}
+              {sending ? 'Sending...' : 'Apply speed'}
             </button>
           </div>
         </div>

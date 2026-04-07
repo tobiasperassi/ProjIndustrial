@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { Gauge, Cpu, Sliders, Users as UsersIcon, LogOut } from 'lucide-react';
 
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
@@ -19,62 +20,57 @@ export default function Layout() {
 
   return (
     <div className="app-layout">
-      {/* Sidebar */}
+      {/* Sidebar — icon rail */}
       <aside className="sidebar">
-        <div className="sidebar-logo">
-          <div className="sidebar-logo-icon">⚡</div>
-          <div className="sidebar-logo-text">
-            IoT<span>Hub</span>
-          </div>
-        </div>
+        <div className="sidebar-logo">⚡</div>
 
         <nav className="sidebar-nav">
           <NavLink
             to="/dashboard"
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+            data-tooltip="Dashboard"
           >
-            <span className="sidebar-link-icon">📊</span>
-            Dashboard
+            <Gauge size={20} />
           </NavLink>
 
           <NavLink
             to="/devices"
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+            data-tooltip="Dispositivos"
           >
-            <span className="sidebar-link-icon">📡</span>
-            Dispositivos
+            <Cpu size={20} />
           </NavLink>
 
           <NavLink
             to="/control"
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+            data-tooltip="Controle"
           >
-            <span className="sidebar-link-icon">🎛️</span>
-            Controle
+            <Sliders size={20} />
           </NavLink>
 
           {isAdmin && (
             <NavLink
               to="/users"
               className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+              data-tooltip="Usuários"
             >
-              <span className="sidebar-link-icon">👥</span>
-              Usuários
+              <UsersIcon size={20} />
             </NavLink>
           )}
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-user">
+          <div style={{ position: 'relative' }}>
             <div className="sidebar-avatar">{initials}</div>
-            <div className="sidebar-user-info">
-              <div className="sidebar-user-name">{user?.name}</div>
-              <div className="sidebar-user-role">{user?.role}</div>
+            <div className="sidebar-user-name">
+              {user?.name}
+              <span>{user?.role}</span>
             </div>
-            <button className="btn-logout" onClick={handleLogout} title="Sair">
-              🚪
-            </button>
           </div>
+          <button className="btn-logout" onClick={handleLogout} title="Sair">
+            <LogOut size={18} />
+          </button>
         </div>
       </aside>
 

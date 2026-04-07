@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { userService, type User, type CreateUserPayload } from '../services/userService';
+import { Plus, Edit2, Trash2, User as UserIcon, Mail, Shield, Calendar } from 'lucide-react';
 
 export default function Users() {
   const [users, setUsers] = useState<User[]>([]);
@@ -7,7 +8,6 @@ export default function Users() {
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
-  // Form state
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,7 +62,7 @@ export default function Users() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Deseja realmente excluir este usuário?')) return;
+    if (!confirm('Deseja excluir este usuário?')) return;
     await userService.remove(id);
     loadUsers();
   };
@@ -78,49 +78,77 @@ export default function Users() {
   return (
     <>
       <div className="page-header">
-        <div>
-          <h1>Gestão de Usuários</h1>
-          <p className="page-header-sub">{users.length} usuários cadastrados</p>
+        <div className="flex-row" style={{ alignItems: 'center' }}>
+          <div className="page-header-section">
+            <h1>Users</h1>
+            <p className="page-header-sub">{users.length} users registered</p>
+          </div>
+          <div className="page-header-actions">
+            <button className="btn btn-primary" onClick={openCreate}>
+              <Plus size={15} /> Add user
+            </button>
+          </div>
         </div>
-        <button className="btn btn-primary" onClick={openCreate}>
-          + Novo Usuário
-        </button>
       </div>
 
       <div className="table-container">
         <table>
           <thead>
             <tr>
-              <th>Nome</th>
+              <th>Name</th>
               <th>Email</th>
-              <th>Perfil</th>
-              <th>Criado em</th>
-              <th>Ações</th>
+              <th>Role</th>
+              <th>Created</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             {users.map((user) => (
               <tr key={user.id}>
-                <td style={{ fontWeight: 500 }}>{user.name}</td>
-                <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>{user.email}</td>
                 <td>
-                  <span className={`badge badge-${user.role}`}>{user.role}</span>
-                </td>
-                <td style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  {new Date(user.createdAt).toLocaleDateString('pt-BR')}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{
+                      width: 32, height: 32, borderRadius: '50%',
+                      background: role === 'admin'
+                        ? 'linear-gradient(135deg, #c084fc, #7c3aed)'
+                        : 'linear-gradient(135deg, #60a5fa, #3b82f6)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '0.7rem', fontWeight: 700, color: '#fff',
+                    }}>
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                    <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{user.name}</span>
+                  </div>
                 </td>
                 <td>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
+                    <Mail size={12} style={{ opacity: 0.5 }} />
+                    {user.email}
+                  </div>
+                </td>
+                <td>
+                  <span className={`badge badge-${user.role}`}>
+                    <Shield size={11} />
+                    {user.role}
+                  </span>
+                </td>
+                <td>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}>
+                    <Calendar size={12} style={{ opacity: 0.5 }} />
+                    {new Date(user.createdAt).toLocaleDateString('pt-BR')}
+                  </div>
+                </td>
+                <td>
+                  <div style={{ display: 'flex', gap: 6 }}>
                     <button className="btn-icon" onClick={() => openEdit(user)} title="Editar">
-                      ✏️
+                      <Edit2 size={14} />
                     </button>
                     <button
                       className="btn-icon"
                       onClick={() => handleDelete(user.id)}
                       title="Excluir"
-                      style={{ borderColor: 'rgba(239,68,68,0.3)' }}
                     >
-                      🗑️
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </td>
@@ -136,7 +164,7 @@ export default function Users() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingUser ? 'Editar Usuário' : 'Novo Usuário'}
+                {editingUser ? 'Edit user' : 'New user'}
               </h3>
               <button className="modal-close" onClick={() => setShowModal(false)}>
                 ✕
@@ -145,7 +173,7 @@ export default function Users() {
 
             <form onSubmit={handleSubmit}>
               <div className="form-group">
-                <label className="form-label">Nome</label>
+                <label className="form-label">Name</label>
                 <input
                   className="form-input"
                   value={name}
@@ -165,7 +193,7 @@ export default function Users() {
               </div>
               <div className="form-group">
                 <label className="form-label">
-                  Senha {editingUser && '(deixe vazio para manter)'}
+                  Senha {editingUser && '(leave blank to keep)'}
                 </label>
                 <input
                   className="form-input"
@@ -177,23 +205,23 @@ export default function Users() {
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">Perfil</label>
+                <label className="form-label">Role</label>
                 <select
                   className="form-input form-select"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                 >
-                  <option value="user">Usuário</option>
-                  <option value="admin">Administrador</option>
+                  <option value="user">User</option>
+                  <option value="admin">Admin</option>
                 </select>
               </div>
 
               <div className="modal-actions">
                 <button type="button" className="btn btn-outline" onClick={() => setShowModal(false)}>
-                  Cancelar
+                  Cancel
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  {editingUser ? 'Salvar' : 'Criar'}
+                  {editingUser ? 'Save' : 'Create'}
                 </button>
               </div>
             </form>

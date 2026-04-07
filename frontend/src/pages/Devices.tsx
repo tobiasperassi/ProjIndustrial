@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { deviceService, type Device, type CreateDevicePayload } from '../services/deviceService';
 import { userService, type User } from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
+import { Plus, Edit2, Trash2, Cpu, Signal, SignalZero, Lock, Unlock, Key } from 'lucide-react';
 
 export default function Devices() {
   const [devices, setDevices] = useState<Device[]>([]);
@@ -11,7 +12,6 @@ export default function Devices() {
   const [editingDevice, setEditingDevice] = useState<Device | null>(null);
   const { isAdmin } = useAuth();
 
-  // Form state
   const [name, setName] = useState('');
   const [type, setType] = useState('ESP32');
   const [ownerId, setOwnerId] = useState('');
@@ -68,10 +68,18 @@ export default function Devices() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Deseja realmente excluir este dispositivo?')) return;
+    if (!confirm('Deseja excluir este dispositivo?')) return;
     await deviceService.remove(id);
     loadData();
   };
+
+  function StatusIcon({ online }: { online: boolean }) {
+    return online ? <Signal size={14} /> : <SignalZero size={14} />;
+  }
+
+  function LockIconSmall({ locked }: { locked: boolean }) {
+    return locked ? <Lock size={14} /> : <Unlock size={14} />;
+  }
 
   if (loading) {
     return (
@@ -84,82 +92,100 @@ export default function Devices() {
   return (
     <>
       <div className="page-header">
-        <div>
-          <h1>Dispositivos</h1>
-          <p className="page-header-sub">{devices.length} dispositivos cadastrados</p>
+        <div className="flex-row" style={{ alignItems: 'center' }}>
+          <div className="page-header-section">
+            <h1>Devices</h1>
+            <p className="page-header-sub">{devices.length} devices enrolled</p>
+          </div>
+          <div className="page-header-actions">
+            {isAdmin && (
+              <button className="btn btn-primary" onClick={openCreate}>
+                <Plus size={15} /> Add device
+              </button>
+            )}
+          </div>
         </div>
-        {isAdmin && (
-          <button className="btn btn-primary" onClick={openCreate}>
-            + Novo Dispositivo
-          </button>
-        )}
       </div>
 
       <div className="table-container">
         <table>
           <thead>
             <tr>
-              <th>Nome</th>
-              <th>Tipo</th>
-              <th>Status</th>
-              <th>Trava</th>
-              <th>Velocidade</th>
-              <th>Proprietário</th>
-              <th>Device Key</th>
-              {isAdmin && <th>Ações</th>}
+              <th>Name</th>
+              <th>Type</th>
+              <th>Online</th>
+              <th>Lock</th>
+              <th>Speed</th>
+              <th>Owner</th>
+              <th>Key</th>
+              {isAdmin && <th></th>}
             </tr>
           </thead>
           <tbody>
             {devices.map((device) => (
               <tr key={device.id}>
-                <td style={{ fontWeight: 500 }}>{device.name}</td>
                 <td>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Cpu size={15} style={{ color: 'var(--accent-light)', opacity: 0.7 }} />
+                    <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{device.name}</span>
+                  </div>
+                </td>
+                <td>
+                  <span style={{
+                    fontSize: '0.75rem', color: 'var(--text-muted)',
+                    fontFamily: 'var(--font-mono)',
+                    border: '1px solid var(--border)', borderRadius: 4,
+                    padding: '2px 8px',
+                  }}>
                     {device.type}
                   </span>
                 </td>
                 <td>
                   <span className={`badge ${device.status === 'online' ? 'badge-online' : 'badge-offline'}`}>
-                    <span className="badge-dot" />
+                    <StatusIcon online={device.status === 'online'} />
                     {device.status}
                   </span>
                 </td>
                 <td>
                   <span className={`badge ${device.lockStatus ? 'badge-locked' : 'badge-unlocked'}`}>
-                    {device.lockStatus ? '🔒 Travado' : '🔓 Livre'}
+                    <LockIconSmall locked={device.lockStatus} />
+                    {device.lockStatus ? 'Locked' : 'Free'}
                   </span>
                 </td>
                 <td>
-                  <span style={{ fontFamily: 'var(--font-mono)' }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 500 }}>
                     {device.speedValue}%
                   </span>
                 </td>
                 <td style={{ fontSize: '0.85rem' }}>{device.owner?.name ?? '-'}</td>
                 <td>
-                  <code style={{
+                  <div style={{
+                    display: 'flex', alignItems: 'center', gap: 6,
                     fontFamily: 'var(--font-mono)',
                     fontSize: '0.75rem',
-                    padding: '2px 8px',
-                    background: 'var(--bg-primary)',
-                    borderRadius: '4px',
+                    padding: '3px 8px',
+                    background: 'var(--bg-input)',
+                    borderRadius: 4,
                     color: 'var(--text-muted)',
+                    border: '1px solid var(--border)',
+                    width: 'fit-content',
                   }}>
-                    {device.deviceKey.slice(0, 12)}...
-                  </code>
+                    <Key size={11} />
+                    {device.deviceKey.slice(0, 10)}…
+                  </div>
                 </td>
                 {isAdmin && (
                   <td>
-                    <div style={{ display: 'flex', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 6 }}>
                       <button className="btn-icon" onClick={() => openEdit(device)} title="Editar">
-                        ✏️
+                        <Edit2 size={14} />
                       </button>
                       <button
                         className="btn-icon"
                         onClick={() => handleDelete(device.id)}
                         title="Excluir"
-                        style={{ borderColor: 'rgba(239,68,68,0.3)' }}
                       >
-                        🗑️
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   </td>
@@ -176,7 +202,7 @@ export default function Devices() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingDevice ? 'Editar Dispositivo' : 'Novo Dispositivo'}
+                {editingDevice ? 'Edit device' : 'New device'}
               </h3>
               <button className="modal-close" onClick={() => setShowModal(false)}>
                 ✕
@@ -185,17 +211,17 @@ export default function Devices() {
 
             <form onSubmit={handleSubmit}>
               <div className="form-group">
-                <label className="form-label">Nome</label>
+                <label className="form-label">Name</label>
                 <input
                   className="form-input"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  placeholder="Ex: ESP Sala 01"
+                  placeholder="e.g. ESP Lab Room"
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">Tipo</label>
+                <label className="form-label">Type</label>
                 <select
                   className="form-input form-select"
                   value={type}
@@ -206,7 +232,7 @@ export default function Devices() {
                 </select>
               </div>
               <div className="form-group">
-                <label className="form-label">Proprietário</label>
+                <label className="form-label">Owner</label>
                 <select
                   className="form-input form-select"
                   value={ownerId}
@@ -222,10 +248,10 @@ export default function Devices() {
 
               <div className="modal-actions">
                 <button type="button" className="btn btn-outline" onClick={() => setShowModal(false)}>
-                  Cancelar
+                  Cancel
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  {editingDevice ? 'Salvar' : 'Criar'}
+                  {editingDevice ? 'Save' : 'Create'}
                 </button>
               </div>
             </form>
